@@ -1,5 +1,7 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -12,24 +14,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Gradle root
-        id: gradle-dir
-        run: |
-          SETTINGS=$(find . -maxdepth 3 -name "settings.gradle*" | head -n 1)
-          if [ -z "$SETTINGS" ]; then
-            echo "Error: settings.gradle(.kts) not found in repo!" && exit 1
-          fi
-          echo "dir=$(dirname "$SETTINGS")" >> $GITHUB_OUTPUT
+      - uses: android-actions/setup-android@v3
 
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.7'
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Debug APK
-        working-directory: ${{ steps.gradle-dir.outputs.dir }}
-        run: gradle assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: SquiDD-TabS10FE-debug
-          path: ${{ steps.gradle-dir.outputs.dir }}/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
